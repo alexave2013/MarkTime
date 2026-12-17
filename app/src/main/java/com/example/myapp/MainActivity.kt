@@ -28,15 +28,13 @@ class MainActivity : Activity() {
 
     private val timestamps = mutableListOf<Long>()
     private lateinit var adapter: MarksAdapter
+    private var skipNextRecord = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        skipNextRecord = savedInstanceState != null
         loadTimestamps()
-        if (savedInstanceState == null) {
-            timestamps.add(0, System.currentTimeMillis())
-            sortAndSave()
-        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -100,6 +98,24 @@ class MainActivity : Activity() {
         root.addView(listView)
         root.addView(hint)
         setContentView(root)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (skipNextRecord) {
+            skipNextRecord = false
+            return
+        }
+        timestamps.add(0, System.currentTimeMillis())
+        sortAndSave()
+        adapter.notifyDataSetChanged()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) {
+            skipNextRecord = true
+        }
     }
 
     private fun editTimestamp(position: Int) {
